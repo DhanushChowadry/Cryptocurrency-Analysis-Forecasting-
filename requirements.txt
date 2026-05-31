@@ -1,0 +1,74 @@
+import streamlit as st
+import pandas as pd
+from textblob import TextBlob
+from statsmodels.tsa.arima.model import ARIMA
+
+st.set_page_config(page_title="Crypto Dashboard", layout="wide")
+
+st.title("📊 Cryptocurrency Analysis Dashboard")
+
+uploaded_file = st.file_uploader("Upload your dataset", type=["csv"])
+
+if uploaded_file:
+    data = pd.read_csv(uploaded_file)
+
+    data['Date'] = pd.to_datetime(data['Date'])
+    data = data.sort_values('Date')
+
+    option = st.sidebar.selectbox(
+        "Select Analysis",
+        ["Price Trend", "Moving Average", "Volatility", "Forecast", "Sentiment"]
+    )
+
+    # Price Trend
+    if option == "Price Trend":
+        st.subheader("Price Trend")
+        st.line_chart(data['Close'])
+
+    # Moving Average
+    elif option == "Moving Average":
+        st.subheader("Moving Average")
+        data['MA7'] = data['Close'].rolling(7).mean()
+        st.line_chart(data[['Close', 'MA7']])
+
+    # Volatility
+    elif option == "Volatility":
+        st.subheader("Volatility")
+        data['Volatility'] = data['Close'].rolling(7).std()
+        st.line_chart(data['Volatility'])
+
+    # Forecast
+    elif option == "Forecast":
+        st.subheader("ARIMA Forecast")
+
+        model = ARIMA(data['Close'], order=(5,1,0))
+        model_fit = model.fit()
+        forecast = model_fit.forecast(steps=7)
+
+        st.write("Next 7 Days Prediction:")
+        st.write(forecast)
+
+    # Sentiment Analysis
+    elif option == "Sentiment":
+        st.subheader("Sentiment Analysis")
+
+        news = [
+            "Bitcoin price is rising rapidly",
+            "Market crash causes panic",
+            "Crypto shows recovery",
+            "Regulation uncertainty",
+            "Investors are optimistic"
+        ]
+
+        sentiments = []
+        for text in news:
+            score = TextBlob(text).sentiment.polarity
+            if score > 0:
+                sentiments.append("Positive")
+            elif score < 0:
+                sentiments.append("Negative")
+            else:
+                sentiments.append("Neutral")
+
+        df = pd.DataFrame({"News": news, "Sentiment": sentiments})
+        st.write(df)
